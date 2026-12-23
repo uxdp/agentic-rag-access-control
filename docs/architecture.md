@@ -19,6 +19,10 @@ flowchart LR
 
 **The access filter runs in the search.** The tempting shortcut is to search everything and tell the model "do not reveal HR documents". A prompt is not a permission. Here Qdrant applies the filter, so a passage the user may not read never enters the prompt. The model cannot leak what it never saw.
 
+**Roles come from a signed token.** The token is checked before anything else: signature, expiry, issuer, and the application it was made for. The algorithm is fixed in the code, because a token that chooses how it is checked can choose "no check".
+
+**A token lives one hour.** Someone who loses a role keeps it until their token expires. Shorter is safer, and asks people to log in more often.
+
 **Filter during the search, not after.** Taking the top 4 and then removing the forbidden ones can leave nothing, even when a readable document answers the question.
 
 **A document without roles stops the ingestion.** The other choice, treating it as public, turns one forgotten line into a leak.
@@ -35,7 +39,7 @@ flowchart LR
 
 ## What is missing before production
 
-- Roles read from the SSO token instead of a command-line option.
+- A connection to the real login: the address of its public keys goes in `SSO_JWKS_URL`. Some providers name the roles differently, such as `groups`.
 - Removing a user's access when they change jobs: done at the source, then re-indexed.
 - PDF, Word and scanned documents. This demo reads Markdown.
 - A payload index on `roles` in a Qdrant server, for speed with many documents.

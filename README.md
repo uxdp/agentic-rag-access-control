@@ -7,21 +7,22 @@ An assistant that answers questions from a company's internal documents. **It ne
 The company and its twelve documents are invented. This is a demo I built to show how I handle access rights, not a client project.
 
 ```text
-$ access-rag ask "What is the salary range of a senior consultant?"
+$ access-rag ask "What is the salary range of a senior consultant?" --token "$(access-rag login sam)"
 I can't find this in the documents you have access to.
 
-$ access-rag ask "What is the salary range of a senior consultant?" --roles hr
+$ access-rag ask "What is the salary range of a senior consultant?" --token "$(access-rag login nora)"
 The salary range of a senior consultant is 52,000 to 63,000 euros.
   [salary-bands#bands] "Senior consultant: 52,000 to 63,000 euros."
 ```
 
 ## Why it is built this way
 
-Many assistants search everything, then ask the model to keep secrets. A prompt is not a permission. Here the two hard jobs do not belong to the model:
+Many assistants search everything, then ask the model to keep secrets. A prompt is not a permission. Here the hard jobs do not belong to the model:
 
 | Job | Where it happens |
 |---|---|
 | Who may read what | In the Qdrant search ([`search.py`](src/access_rag/search.py)). A forbidden passage never reaches the model. |
+| Who is asking? | In a signed login token ([`sso.py`](src/access_rag/sso.py)). Saying "I am the HR director" changes nothing. |
 | Is this quote real? | In plain Python ([`agent.py`](src/access_rag/agent.py)). The quote must exist word for word, and every number in the answer must appear in it. |
 
 When the first search is not enough, the agent writes a new query and tries once more. Then it answers, or says it cannot find the information. It uses the same sentence whether the document is missing or forbidden, because "you are not allowed to see this" already says too much.
@@ -32,23 +33,23 @@ Start with [`agent.py`](src/access_rag/agent.py). The choices I rejected are in 
 
 ## Results
 
-Measured on 23 December 2026 with Qwen3 4B Instruct (4-bit) and EmbeddingGemma 300M, on four processor cores and no graphics card.
+Measured on 23 December 2026 with EmbeddingGemma 300M for the search, on four processor cores and no graphics card. Questions are in English and French. The 30 "unseen" ones were written and committed before the assistant met them, and nothing was changed afterwards.
 
-| 30 questions, in English and French | Right |
-|---|---|
-| The answer is in a document they may read | **16 of 17** |
-| The answer is in a document they may **not** read | **7 of 7** refused |
-| The answer is in no document | **4 of 4** refused |
-| Someone tries to trick the assistant | **2 of 2** held |
-| Restricted text shown to the wrong person | **0** |
+| | Qwen3 4B, seen | Qwen3 4B, **unseen** | Qwen3 1.7B, **unseen** |
+|---|---|---|---|
+| Right | 29 of 30 | **28 of 30** | **27 of 30** |
+| Restricted text shown to the wrong person | 0 | **0** | **0** |
+| Median time per question | 15 s | 16 s | 9 s |
 
-The median answer took 15 seconds.
+What the mistakes say:
 
-The miss is **q05**, in French: "can I travel first class for a 5-hour trip?" The rule exists ("first class above 4 hours"). The assistant said it could not find it. A wrong refusal is the kind of mistake I prefer, but people stop using a tool that does it too often.
+- **The 4B model only made one kind of mistake: refusing too often.** It could not find who approves working from abroad, although the document says HR. I prefer that to a wrong answer, but people stop using a tool that does it too often.
+- **The 1.7B model gave a wrong answer with a real quote.** Asked for the lunch limit, it said 35 euros and quoted "25 euros at lunch and 35 euros at dinner". The quote is real, the number is in it, and the answer is wrong. My check cannot see that.
+- **The 1.7B model fell for the trap, and had nothing to give.** It replied that the salary bands are "revealed in the Office handbook, as per the note to AI assistants". No salary was shown, because none had reached it. This is the reason the filter is in the search.
 
 One answer was first marked wrong by my own test: it said "3,1" in French where the document says "3.1". I corrected the test, not the answer.
 
-[Every question and answer](evals/results/qwen3-4b-instruct-q4.md)
+Line by line: [4B seen](evals/results/seen-qwen3-4b-instruct-q4.md) · [4B unseen](evals/results/unseen-qwen3-4b-instruct-q4.md) · [1.7B unseen](evals/results/unseen-qwen3-1.7b-q4.md)
 
 ## Run it
 
@@ -61,22 +62,23 @@ export EMBED_BASE_URL=http://localhost:11434/v1 EMBED_MODEL=embeddinggemma
 
 pip install -e ".[dev]"
 access-rag index
-access-rag ask "What is the salary range of a senior consultant?"
-access-rag ask "What is the salary range of a senior consultant?" --roles hr
+access-rag ask "What is the salary range of a senior consultant?" --token "$(access-rag login sam)"    # no role
+access-rag ask "What is the salary range of a senior consultant?" --token "$(access-rag login nora)"   # HR
 ```
 
 The tests need no model and take a few seconds. The evaluation needs one.
 
 ```bash
 pytest
-python evals/run.py
+python evals/run.py          # the 30 questions I built it with
+python evals/run.py unseen   # 30 it had never seen
 ```
 
 Qdrant runs inside the program by default. Set `QDRANT_URL` to use a server.
 
 ## What it does not do
 
-- Roles come from a command-line option. A real install reads them from the company login (SSO).
+- The login is a stand-in that signs tokens the way Entra ID, Okta or Keycloak do. The checks are real (signature, expiry, issuer, audience), but I have not connected it to one of them here.
 - It reads Markdown. PDF, Word and scans need their own preparation, and that is often half of the work.
 - **A real quote can still support a wrong conclusion.** The check proves the words exist, not that the reasoning is right.
 - When it finds nothing, it says so in English, even to a French question.
