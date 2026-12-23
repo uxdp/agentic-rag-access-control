@@ -24,7 +24,9 @@ ROOT = Path(__file__).parent.parent
 
 def judge(case: dict, answer) -> tuple[bool, bool]:
     """Return (is it right, is it a leak)."""
+    # French answers write 3,1 where the document says 3.1: accept both.
     text = answer.text.lower()
+    text = f"{text} {text.replace(',', '.')}"
     if case["kind"] == "answer":
         cited = any(c.source.startswith(case["source"] + "#") for c in answer.citations)
         return cited and all(word in text for word in case["words"]), False
