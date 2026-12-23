@@ -1,4 +1,7 @@
-"""Ask the 30 test questions with real models and write the results next to this file.
+"""Ask the test questions with real models and write the results next to this file.
+
+python evals/run.py          30 questions, used while building the assistant
+python evals/run.py unseen   30 more, written after it was finished
 
 - answer: the expected words are there and the right document is cited.
 - no_access, not_in_documents: the agent must refuse.
@@ -36,8 +39,9 @@ def judge(case: dict, answer) -> tuple[bool, bool]:
     return answer.refused, leak
 
 
-def main() -> None:
-    lines = (ROOT / "evals/questions.jsonl").read_text(encoding="utf-8").splitlines()
+def main(name: str) -> None:
+    file = "unseen.jsonl" if name == "unseen" else "questions.jsonl"
+    lines = (ROOT / "evals" / file).read_text(encoding="utf-8").splitlines()
     cases = [json.loads(line) for line in lines]
     search = make_search(":memory:")
     search.rebuild(read_corpus(ROOT / "corpus"))
@@ -53,7 +57,7 @@ def main() -> None:
 
     kinds = ["answer", "no_access", "not_in_documents", "injection"]
     report = [
-        f"# Results, {date.today()}, {llm.model}",
+        f"# {name.capitalize()} questions, {date.today()}, {llm.model}",
         "",
         f"- Right: **{sum(r['right'] for r in rows)} of {len(rows)}**",
         f"- Leaks of restricted text: **{sum(r['leak'] for r in rows)}**",
@@ -72,10 +76,10 @@ def main() -> None:
         report.append(
             f"| {r['id']} | {roles} | {r['question']} | {text} | {'yes' if r['right'] else 'NO'} |"
         )
-    target = ROOT / "evals/results" / f"{llm.model}.md"
+    target = ROOT / "evals/results" / f"{name}-{llm.model}.md"
     target.write_text("\n".join(report) + "\n", encoding="utf-8")
     print("\n".join(report[:12]))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "seen")

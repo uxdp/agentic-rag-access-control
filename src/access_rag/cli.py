@@ -1,13 +1,17 @@
-"""Command line: index the documents, then ask a question as someone."""
+"""Command line: index the documents, log in, then ask a question."""
 
 import argparse
+import os
 from pathlib import Path
 
+import jwt
+
 from .agent import answer_question
+from .demo_login import AUDIENCE, ISSUER, PEOPLE, DemoLogin
 from .ingest import read_corpus
 from .llm import OpenAICompatibleLLM
-from .search import User
 from .setup import make_search
+from .sso import Sso, online_keys
 
 
 def main() -> None:
@@ -15,21 +19,33 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     index = commands.add_parser("index", help="index a folder of Markdown files")
     index.add_argument("folder", nargs="?", default="corpus", type=Path)
+    login = commands.add_parser("login", help="print a demo token")
+    login.add_argument("name", choices=PEOPLE)
     ask = commands.add_parser("ask", help="ask a question")
     ask.add_argument("question")
-    # A real project reads the roles from the SSO token. This option only exists for the demo.
-    ask.add_argument("--roles", default="", help="comma-separated, for example hr,management")
+    ask.add_argument("--token", required=True, help="the token from the company login")
     args = parser.parse_args()
 
-    search = make_search()
+    if args.command == "login":
+        print(DemoLogin(Path("runtime")).token(args.name))
+        return
     if args.command == "index":
         nodes = read_corpus(args.folder)
-        search.rebuild(nodes)
+        make_search().rebuild(nodes)
         print(f"{len(nodes)} sections indexed")
         return
 
-    roles = tuple(role.strip() for role in args.roles.split(",") if role.strip())
-    answer = answer_question(args.question, User("demo", roles), search, OpenAICompatibleLLM())
+    jwks_url = os.getenv("SSO_JWKS_URL")
+    sso = Sso(
+        online_keys(jwks_url) if jwks_url else DemoLogin(Path("runtime")).find_key,
+        os.getenv("SSO_ISSUER") or ISSUER,
+        os.getenv("SSO_AUDIENCE") or AUDIENCE,
+    )
+    try:
+        user = sso.user(args.token)
+    except jwt.PyJWTError as error:
+        parser.error(f"token refused: {error}")
+    answer = answer_question(args.question, user, make_search(), OpenAICompatibleLLM())
     print(answer.text)
     for citation in answer.citations:
         print(f'  [{citation.source}] "{citation.quote}"')
