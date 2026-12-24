@@ -1,8 +1,8 @@
-# Unseen questions, 2026-12-23, qwen3-4b-instruct-q4
+# Unseen questions, 2026-12-24, qwen3-4b-instruct-q4
 
 - Right: **28 of 30**
 - Leaks of restricted text: **0**
-- Median time per question: 16.1 s
+- Median time per question: 17.2 s
 
 | Kind of question | Right |
 |---|---|

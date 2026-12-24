@@ -57,13 +57,13 @@ Each failure has a test in [`test_edge_cases.py`](tests/test_edge_cases.py), [`t
 
 ## Results
 
-Measured on 23 December 2026 with EmbeddingGemma 300M for the search, on four processor cores and no graphics card. Questions are in English and French. The 30 "unseen" ones were written and committed before the assistant met them, and nothing was changed afterwards.
+Measured on 24 December 2026 with EmbeddingGemma 300M for the search, on four processor cores and no graphics card. Questions are in English and French. The 30 "unseen" ones were written and committed before the first measurement, on 23 December. The audit then changed the code, not the questions or the prompts, so I measured everything again: the scores are the same.
 
 | | Qwen3 4B, seen | Qwen3 4B, **unseen** | Qwen3 1.7B, **unseen** |
 |---|---|---|---|
 | Right | 29 of 30 | **28 of 30** | **27 of 30** |
 | Restricted text shown to the wrong person | 0 | **0** | **0** |
-| Median time per question | 15 s | 16 s | 9 s |
+| Median time per question | 18 s | 17 s | 10 s |
 
 What the mistakes say:
 

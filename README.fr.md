@@ -46,13 +46,13 @@ Chaque panne a son test, dans [`test_edge_cases.py`](tests/test_edge_cases.py), 
 
 ## Résultats
 
-Mesurés le 23 décembre 2026 avec EmbeddingGemma 300M pour la recherche, sur quatre cœurs de processeur, sans carte graphique. Les 30 questions « jamais vues » ont été écrites et déposées avant la mesure, et rien n’a été modifié ensuite.
+Mesurés le 24 décembre 2026 avec EmbeddingGemma 300M pour la recherche, sur quatre cœurs de processeur, sans carte graphique. Les 30 questions « jamais vues » ont été écrites et déposées avant la première mesure, le 23 décembre. L’audit a ensuite changé le code, pas les questions ni les consignes, donc j’ai tout remesuré : les scores sont les mêmes.
 
 | | Qwen3 4B, déjà vues | Qwen3 4B, **jamais vues** | Qwen3 1.7B, **jamais vues** |
 |---|---|---|---|
 | Justes | 29 sur 30 | **28 sur 30** | **27 sur 30** |
 | Texte réservé montré à la mauvaise personne | 0 | **0** | **0** |
-| Temps médian par question | 15 s | 16 s | 9 s |
+| Temps médian par question | 18 s | 17 s | 10 s |
 
 - **Le modèle 4B ne fait qu’un type d’erreur : refuser trop souvent.** Je préfère cela à une réponse fausse, mais les gens abandonnent un outil qui le fait trop.
 - **Le modèle 1.7B a donné une réponse fausse avec une vraie citation.** Pour le déjeuner, il a répondu 35 euros en citant « 25 euros au déjeuner et 35 euros au dîner ». Ma vérification ne peut pas le voir.

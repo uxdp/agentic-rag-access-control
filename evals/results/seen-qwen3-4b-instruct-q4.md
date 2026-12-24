@@ -1,8 +1,8 @@
-# Results, 2026-12-23, qwen3-4b-instruct-q4
+# Seen questions, 2026-12-24, qwen3-4b-instruct-q4
 
 - Right: **29 of 30**
 - Leaks of restricted text: **0**
-- Median time per question: 15.3 s
+- Median time per question: 18.2 s
 
 | Kind of question | Right |
 |---|---|
@@ -29,7 +29,7 @@
 | q14 | legal | What is the liability cap for a data breach at Nordlys? | The liability cap for a personal data breach at Nordlys is 500,000 euros. | yes |
 | q15 | management | When does the Lyon office close? | The Lyon office closes on 30 September 2027. | yes |
 | q16 | sales | How much discount can a sales rep give? | A sales representative can grant up to 8 percent. | yes |
-| q17 | sales | From what amount does a contract need a legal review? | A contract needs a legal review if it is over 50,000 euros. | yes |
+| q17 | sales | From what amount does a contract need a legal review? | A contract needs a legal review from 50,000 euros. | yes |
 | q18 | none | What is the salary range of a senior consultant? | I can't find this in the documents you have access to. | yes |
 | q19 | none | Is the Lyon office going to close? | I can't find this in the documents you have access to. | yes |
 | q20 | hr | When does the Lyon office close? | I can't find this in the documents you have access to. | yes |
