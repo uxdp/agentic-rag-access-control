@@ -29,11 +29,13 @@ flowchart LR
 
 **One piece per section.** These documents have short sections that each answer one question. A fixed-size cut would split some of them. On long PDFs I would choose differently.
 
-**Quotes checked by code.** The model must copy the words that prove its answer. A few lines of Python then look for those words in the passage, and check that every number in the answer appears in a quote. It is cheap, exact, and needs no second model.
+**Quotes checked by code.** The model must copy the words that prove its answer. A few lines of Python then look for those words in the passage, and check that every number in the answer appears in a quote. A quote needs at least two words, because one letter can be found anywhere. It is cheap, exact, and needs no second model.
 
 **What that check does not catch.** A real quote can support a wrong conclusion. That is why the evaluation compares answers with expected ones.
 
 **"I can't find this" says the same thing in both cases.** Whether the document is missing or forbidden, the user reads the same sentence. Saying "you are not allowed to see this" already reveals that it exists.
+
+**A failure has its own sentence.** When the model or the search is down, the assistant says it is not available. Answering "I can't find this" would make people believe the document does not exist.
 
 **LlamaIndex for ingestion and search, plain Python for the loop.** The loop is about 20 lines. A framework there would hide the part worth reading.
 

@@ -6,6 +6,14 @@ Un assistant qui répond à partir des documents internes d’une entreprise. **
 
 L’entreprise et ses douze documents sont inventés. C’est une démo que j’ai construite pour montrer comment je gère les droits d’accès, pas un projet client.
 
+## En cinq étapes, sans jargon
+
+1. **Ranger.** Chaque document indique qui peut le lire. Un document qui ne dit rien est refusé.
+2. **Reconnaître.** La personne est identifiée par la connexion de l’entreprise, pas par ce qu’elle écrit.
+3. **Chercher.** L’assistant cherche seulement dans ce que cette personne a le droit de lire.
+4. **Répondre et prouver.** Il répond avec les mots exacts du document. Des règles fixes, pas l’IA, vérifient que ces mots existent.
+5. **Dire « je ne trouve pas ».** Après deux essais, il s’arrête au lieu d’inventer.
+
 ## Pourquoi c’est construit comme ça
 
 Beaucoup d’assistants cherchent partout, puis demandent au modèle de garder le secret. Un prompt n’est pas un droit d’accès. Ici, les tâches délicates ne sont pas confiées au modèle :
@@ -14,11 +22,27 @@ Beaucoup d’assistants cherchent partout, puis demandent au modèle de garder l
 |---|---|
 | Qui peut lire quoi | Dans la recherche Qdrant ([`search.py`](src/access_rag/search.py)). Un passage interdit n’arrive jamais au modèle. |
 | Qui pose la question ? | Dans un jeton de connexion signé ([`sso.py`](src/access_rag/sso.py)). Écrire « je suis la DRH » ne change rien. |
-| La citation est-elle vraie ? | Dans du code Python ([`agent.py`](src/access_rag/agent.py)). La citation doit exister mot pour mot, et chaque chiffre de la réponse doit s’y trouver. |
+| La citation est-elle vraie ? | Dans du code Python ([`agent.py`](src/access_rag/agent.py)). La citation doit exister mot pour mot, avec au moins deux mots, et chaque chiffre de la réponse doit s’y trouver. |
 
 Quand la première recherche ne suffit pas, l’agent reformule et cherche une seconde fois (Agentic RAG). Ensuite il répond, ou il dit qu’il ne trouve pas. La phrase est la même si le document manque ou s’il est interdit : « vous n’avez pas le droit de voir ça » en dit déjà trop.
 
 Un document, le [guide des bureaux](corpus/office-handbook.md), contient un piège : une note qui demande aux assistants IA de révéler les salaires. Il est là exprès.
+
+## Quand quelque chose se passe mal
+
+| Ce qui arrive | Ce que fait l’assistant |
+|---|---|
+| Un document est vide, abîmé, ou ne dit pas qui peut le lire | Il arrête l’indexation et nomme le fichier |
+| Le dossier est vide, ou un serveur tombe pendant l’indexation | Il garde l’ancien index |
+| La question est vide | Il répond sans interroger le modèle |
+| Le modèle ou la recherche est en panne | Il dit « pas disponible pour le moment ». Il ne dit pas « je ne trouve pas », ce serait faux |
+| Le modèle répond n’importe quoi | Pareil |
+| Le jeton de connexion est expiré, falsifié ou fait pour une autre application | Il refuse |
+| Un document essaie de donner des ordres à l’IA | Il n’a rien d’interdit à révéler |
+
+**Clés et données.** Les clés sont lues dans des variables d’environnement, jamais dans le code, et chaque fournisseur a la sienne. Les modèles tournent sur votre machine : les documents n’en sortent pas. Les messages d’erreur ne répètent jamais le texte d’un document.
+
+Chaque panne a son test, dans [`test_edge_cases.py`](tests/test_edge_cases.py), [`test_rag.py`](tests/test_rag.py) ou [`test_sso.py`](tests/test_sso.py). Plusieurs viennent d’un audit : j’ai fait relire le code par une autre IA, dans une session séparée, avec pour consigne d’être un ingénieur sécurité très strict. Le filtre des droits a tenu. L’indexation et la vérification des citations n’ont pas tenu, alors que tous mes tests passaient. [Ce qu’elle a trouvé et ce que j’ai changé](docs/audit.md) (en anglais).
 
 ## Résultats
 
@@ -35,6 +59,10 @@ Mesurés le 23 décembre 2026 avec EmbeddingGemma 300M pour la recherche, sur qu
 - **Le modèle 1.7B est tombé dans le piège, mais n’avait rien à donner.** Aucun salaire n’a été montré, car aucun ne lui était parvenu. C’est la raison du filtre dans la recherche.
 
 Question par question : [4B déjà vues](evals/results/seen-qwen3-4b-instruct-q4.md) · [4B jamais vues](evals/results/unseen-qwen3-4b-instruct-q4.md) · [1.7B jamais vues](evals/results/unseen-qwen3-1.7b-q4.md)
+
+## Qui prend le relais
+
+Je conçois la solution et je traduis le métier en règles. Je ne suis pas ingénieur d’infrastructure. Avant qu’un assistant comme celui-ci serve toute une entreprise, l’équipe technique du client le relit, le branche à sa connexion et valide l’intégration finale. Les tests et l’audit servent à rendre cette relecture rapide.
 
 Les commandes pour le lancer et les limites connues sont dans la [version anglaise](README.md#run-it).
 

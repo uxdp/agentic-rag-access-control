@@ -23,19 +23,30 @@ def main() -> None:
     login.add_argument("name", choices=PEOPLE)
     ask = commands.add_parser("ask", help="ask a question")
     ask.add_argument("question")
-    ask.add_argument("--token", required=True, help="the token from the company login")
+    ask.add_argument(
+        "--token",
+        default=os.getenv("ACCESS_RAG_TOKEN"),
+        help="the token from the company login. ACCESS_RAG_TOKEN keeps it out of the history",
+    )
     args = parser.parse_args()
 
     if args.command == "login":
         print(DemoLogin(Path("runtime")).token(args.name))
         return
     if args.command == "index":
-        nodes = read_corpus(args.folder)
-        make_search().rebuild(nodes)
+        try:
+            nodes = read_corpus(args.folder)
+            make_search().rebuild(nodes)
+        except ValueError as error:
+            parser.error(str(error))
         print(f"{len(nodes)} sections indexed")
         return
 
+    if not args.token:
+        parser.error("no token: use --token or ACCESS_RAG_TOKEN")
     jwks_url = os.getenv("SSO_JWKS_URL")
+    if not jwks_url and (os.getenv("SSO_ISSUER") or os.getenv("SSO_AUDIENCE")):
+        parser.error("SSO_JWKS_URL is missing: refusing to fall back to the demo login")
     sso = Sso(
         online_keys(jwks_url) if jwks_url else DemoLogin(Path("runtime")).find_key,
         os.getenv("SSO_ISSUER") or ISSUER,

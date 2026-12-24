@@ -20,6 +20,7 @@ class DemoLogin:
         if not file.exists():
             key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
             pem, pkcs8 = serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8
+            file.touch(mode=0o600)  # Before writing: nobody else can read it, even briefly.
             file.write_bytes(key.private_bytes(pem, pkcs8, serialization.NoEncryption()))
         self.key = serialization.load_pem_private_key(file.read_bytes(), password=None)
 

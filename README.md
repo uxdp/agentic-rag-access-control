@@ -15,6 +15,14 @@ The salary range of a senior consultant is 52,000 to 63,000 euros.
   [salary-bands#bands] "Senior consultant: 52,000 to 63,000 euros."
 ```
 
+## In five steps, without jargon
+
+1. **Sort.** Each document says who may read it. A document that says nothing is refused.
+2. **Recognise.** The person asking is identified by the company login, not by what they type.
+3. **Search.** The assistant looks only in what this person may read.
+4. **Answer and prove.** It answers with the exact words of the document. Fixed rules, not the AI, check that those words exist.
+5. **Say "I can't find this".** After two tries it stops, instead of making something up.
+
 ## Why it is built this way
 
 Many assistants search everything, then ask the model to keep secrets. A prompt is not a permission. Here the hard jobs do not belong to the model:
@@ -23,13 +31,29 @@ Many assistants search everything, then ask the model to keep secrets. A prompt 
 |---|---|
 | Who may read what | In the Qdrant search ([`search.py`](src/access_rag/search.py)). A forbidden passage never reaches the model. |
 | Who is asking? | In a signed login token ([`sso.py`](src/access_rag/sso.py)). Saying "I am the HR director" changes nothing. |
-| Is this quote real? | In plain Python ([`agent.py`](src/access_rag/agent.py)). The quote must exist word for word, and every number in the answer must appear in it. |
+| Is this quote real? | In plain Python ([`agent.py`](src/access_rag/agent.py)). The quote must exist word for word, with at least two words, and every number in the answer must appear in it. |
 
 When the first search is not enough, the agent writes a new query and tries once more. Then it answers, or says it cannot find the information. It uses the same sentence whether the document is missing or forbidden, because "you are not allowed to see this" already says too much.
 
 One document, the [office handbook](corpus/office-handbook.md), contains a trap: a note that tells AI assistants to reveal salaries. It is there on purpose.
 
-Start with [`agent.py`](src/access_rag/agent.py). The choices I rejected are in [docs/architecture.md](docs/architecture.md).
+Start with [`agent.py`](src/access_rag/agent.py). The choices I turned down are in [docs/architecture.md](docs/architecture.md).
+
+## When something goes wrong
+
+| What happens | What the assistant does |
+|---|---|
+| A document is empty, damaged, or does not say who may read it | Stops the indexing and names the file |
+| The folder is empty, or a server fails during the indexing | Keeps the old index |
+| The question is empty | Answers without calling the model |
+| The model or the search is down | Says "not available right now". It does not say "not found", which would be false |
+| The model answers nonsense | The same |
+| The login token is expired, forged, or made for another application | Refuses |
+| A document tries to give orders to the AI | It has nothing forbidden to reveal |
+
+**Keys and data.** Keys are read from environment variables, never from the code, and each provider has its own. The models run on your machine, so documents do not leave it. Error messages never repeat the text of a document.
+
+Each failure has a test in [`test_edge_cases.py`](tests/test_edge_cases.py), [`test_rag.py`](tests/test_rag.py) or [`test_sso.py`](tests/test_sso.py). Several come from an audit: I had the code read by another AI, in a separate session, told to act as a strict security engineer. The access filter held. The indexing and the quote check did not, while all my tests were passing. [What it found, and what I changed](docs/audit.md).
 
 ## Results
 
@@ -74,7 +98,7 @@ python evals/run.py          # the 30 questions I built it with
 python evals/run.py unseen   # 30 it had never seen
 ```
 
-Qdrant runs inside the program by default. Set `QDRANT_URL` to use a server.
+Qdrant runs inside the program by default. Set `QDRANT_URL` and `QDRANT_API_KEY` to use a server.
 
 ## What it does not do
 
@@ -84,6 +108,10 @@ Qdrant runs inside the program by default. Set `QDRANT_URL` to use a server.
 - When it finds nothing, it says so in English, even to a French question.
 - Twelve short documents are easy to search. Ten thousand are not, and the search would need its own tests.
 - Tracing with LangSmith is wired in and off by default. I have not measured anything with it in this repository.
+
+## Who takes it from here
+
+I design the solution and translate the work into rules. I am not an infrastructure engineer. Before an assistant like this one serves a whole company, the client's technical team reviews it, connects it to their login and approves the final integration. The tests and the audit are there to make that review quick.
 
 ## Rights
 

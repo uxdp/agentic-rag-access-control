@@ -128,7 +128,7 @@ def test_second_search_uses_the_new_query(search):
 
 def test_document_without_roles_stops_the_ingestion(tmp_path):
     (tmp_path / "secret.md").write_text("---\ntitle: Secret\n---\n# A\nText\n")
-    with pytest.raises(KeyError):
+    with pytest.raises(ValueError, match="no roles"):
         read_corpus(tmp_path)
 
 
