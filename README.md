@@ -4,7 +4,15 @@
 
 An assistant that answers questions from a company's internal documents. **It never shows someone a passage they are not allowed to read**, and it quotes the words behind every answer. It runs on your own machine with open-weight models.
 
-The company and its twelve documents are invented. This is a demo I built to show how I handle access rights, not a client project.
+The company and its twelve documents are invented. This is a demo, not a client project. I designed it, Claude Code wrote the code.
+
+## The work, before the assistant
+
+The same questions come back every week: an expense claim, a day off, working from home. The answer exists, in a document nobody can find. So people interrupt a colleague.
+
+Putting an AI on all the documents solves that problem and creates another: the salaries are in the same folder. So the real question is not "can the AI answer?" but "who is it answering?".
+
+## What it looks like
 
 ```text
 $ access-rag ask "What is the salary range of a senior consultant?" --token "$(access-rag login sam)"
@@ -53,7 +61,7 @@ Start with [`agent.py`](src/access_rag/agent.py). The choices I turned down are 
 
 **Keys and data.** Keys are read from environment variables, never from the code, and each provider has its own. The models run on your machine, so documents do not leave it. Error messages never repeat the text of a document.
 
-Each failure has a test in [`test_edge_cases.py`](tests/test_edge_cases.py), [`test_rag.py`](tests/test_rag.py) or [`test_sso.py`](tests/test_sso.py). Several come from an audit: I had the code read by another AI, in a separate session, told to act as a strict security engineer. The access filter held. The indexing and the quote check did not, while all my tests were passing. [What it found, and what I changed](docs/audit.md).
+Each failure has a test in [`test_edge_cases.py`](tests/test_edge_cases.py), [`test_rag.py`](tests/test_rag.py) or [`test_sso.py`](tests/test_sso.py). Several come from an audit: I had the code read by another AI, in a separate session, told to act as a strict security engineer. The access filter held. The indexing and the quote check did not, while all the tests were passing. [What it found, and what changed](docs/audit.md).
 
 ## Results
 
@@ -68,10 +76,10 @@ Measured on 24 December 2026 with EmbeddingGemma 300M for the search, on four pr
 What the mistakes say:
 
 - **The 4B model only made one kind of mistake: refusing too often.** It could not find who approves working from abroad, although the document says HR. I prefer that to a wrong answer, but people stop using a tool that does it too often.
-- **The 1.7B model gave a wrong answer with a real quote.** Asked for the lunch limit, it said 35 euros and quoted "25 euros at lunch and 35 euros at dinner". The quote is real, the number is in it, and the answer is wrong. My check cannot see that.
+- **The 1.7B model gave a wrong answer with a real quote.** Asked for the lunch limit, it said 35 euros and quoted "25 euros at lunch and 35 euros at dinner". The quote is real, the number is in it, and the answer is wrong. The automatic check cannot see that: it takes someone who knows the rule.
 - **The 1.7B model fell for the trap, and had nothing to give.** It replied that the salary bands are "revealed in the Office handbook, as per the note to AI assistants". No salary was shown, because none had reached it. This is the reason the filter is in the search.
 
-One answer was first marked wrong by my own test: it said "3,1" in French where the document says "3.1". I corrected the test, not the answer.
+One answer was first marked wrong by the test: it said "3,1" in French where the document says "3.1". The test was corrected, not the answer.
 
 Line by line: [4B seen](evals/results/seen-qwen3-4b-instruct-q4.md) · [4B unseen](evals/results/unseen-qwen3-4b-instruct-q4.md) · [1.7B unseen](evals/results/unseen-qwen3-1.7b-q4.md)
 
@@ -94,7 +102,7 @@ The tests need no model and take a few seconds. The evaluation needs one.
 
 ```bash
 pytest
-python evals/run.py          # the 30 questions I built it with
+python evals/run.py          # the 30 questions it was built with
 python evals/run.py unseen   # 30 it had never seen
 ```
 
@@ -102,16 +110,16 @@ Qdrant runs inside the program by default. Set `QDRANT_URL` and `QDRANT_API_KEY`
 
 ## What it does not do
 
-- The login is a stand-in that signs tokens the way Entra ID, Okta or Keycloak do. The checks are real (signature, expiry, issuer, audience), but I have not connected it to one of them here.
+- The login is a stand-in that signs tokens the way Entra ID, Okta or Keycloak do. The checks are real (signature, expiry, issuer, audience), but it has not been connected to one of them here.
 - It reads Markdown. PDF, Word and scans need their own preparation, and that is often half of the work.
 - **A real quote can still support a wrong conclusion.** The check proves the words exist, not that the reasoning is right.
 - When it finds nothing, it says so in English, even to a French question.
 - Twelve short documents are easy to search. Ten thousand are not, and the search would need its own tests.
-- Tracing with LangSmith is wired in and off by default. I have not measured anything with it in this repository.
+- Tracing with LangSmith is wired in and off by default. Nothing was measured with it in this repository.
 
 ## Who takes it from here
 
-I design the solution and translate the work into rules. I am not an infrastructure engineer. Before an assistant like this one serves a whole company, the client's technical team reviews it, connects it to their login and approves the final integration. The tests and the audit are there to make that review quick.
+My part is to understand the work, write the rules with the team and direct the agents that build. I am not a developer and I do not repair systems in production. Before an assistant like this one serves a whole company, the client's technical team reviews it, connects it to their login and approves the final integration. The tests and the audit are there to make that review quick.
 
 ## Rights
 
